@@ -13,6 +13,6 @@
 ไปที่ **Releases** → ดาวน์โหลด `NetWatch-Setup.exe` → รัน → ไปที่แท็บ "ตั้งค่า" ใน Dashboard
 
 ไฟล์ exe สร้างอัตโนมัติด้วย GitHub Actions (`.github/workflows/build.yml`)
-ถ้าต้องการออกเวอร์ชันใหม่ ให้สร้าง tag เช่น `v1.0.1` ระบบจะ build และสร้าง Release ให้เอง
+ออกเวอร์ชันใหม่: แก้ `APP_VERSION` ใน `app/netwatch.py` (เช่น `1.0.1`) แล้ว commit/push เข้า `main` ระบบจะ build และสร้าง Release `v1.0.1` ให้เอง (หรือสร้าง tag `v*` ก็ได้)
 
 รายละเอียดการตั้งค่าทั้งหมดอยู่ใน [README_TH.md](README_TH.md)

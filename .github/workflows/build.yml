@@ -22,11 +22,23 @@ jobs:
       - name: Set version
         shell: pwsh
         run: |
-          if ($env:GITHUB_REF -like "refs/tags/v*") { $v = $env:GITHUB_REF_NAME.TrimStart("v") }
-          else { $v = "1.0.0.$env:GITHUB_RUN_NUMBER" }
+          if ($env:GITHUB_REF -like "refs/tags/v*") {
+            $v = $env:GITHUB_REF_NAME.TrimStart("v")
+            (Get-Content app/netwatch.py -Raw) -replace 'APP_VERSION = "[^"]*"', "APP_VERSION = `"$v`"" |
+              Set-Content app/netwatch.py -Encoding utf8NoBOM
+          } else {
+            # ใช้เวอร์ชันจาก APP_VERSION ใน app/netwatch.py
+            $v = [regex]::Match((Get-Content app/netwatch.py -Raw), 'APP_VERSION = "([^"]+)"').Groups[1].Value
+          }
           "VERSION=$v" | Out-File $env:GITHUB_ENV -Append
-          (Get-Content app/netwatch.py -Raw) -replace 'APP_VERSION = "[^"]*"', "APP_VERSION = `"$v`"" |
-            Set-Content app/netwatch.py -Encoding utf8NoBOM
+          # สร้าง Release ใหม่เมื่อยังไม่มี Release ของเวอร์ชันนี้ (แก้ APP_VERSION แล้ว push = ออกเวอร์ชันใหม่)
+          gh release view "v$v" --repo $env:GITHUB_REPOSITORY *> $null
+          $new = if ($LASTEXITCODE -ne 0) { "true" } else { "false" }
+          if ($env:GITHUB_REF -like "refs/tags/v*") { $new = "true" }
+          "DO_RELEASE=$new" | Out-File $env:GITHUB_ENV -Append
+          Write-Host "Version $v  release=$new"
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Smoke test (1 cycle)
         run: python app/netwatch.py --once
@@ -52,9 +64,12 @@ jobs:
             Output/NetWatch-Setup.exe
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: env.DO_RELEASE == 'true'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
           name: NetWatch ${{ env.VERSION }}
           files: |
             Output/NetWatch-Setup.exe
