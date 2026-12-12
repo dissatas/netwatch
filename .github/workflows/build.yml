@@ -13,9 +13,9 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -37,11 +37,16 @@ jobs:
           if ($env:GITHUB_REF -like "refs/tags/v*") { $new = "true" }
           "DO_RELEASE=$new" | Out-File $env:GITHUB_ENV -Append
           Write-Host "Version $v  release=$new"
+          $global:LASTEXITCODE = 0
         env:
           GH_TOKEN: ${{ github.token }}
 
       - name: Smoke test (1 cycle)
-        run: python app/netwatch.py --once
+        shell: pwsh
+        run: |
+          python app/netwatch.py --once
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Remove-Item app/config.json, app/logs -Recurse -Force -ErrorAction SilentlyContinue
 
       - name: Build NetWatch.exe
         run: |

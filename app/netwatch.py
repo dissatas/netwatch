@@ -857,6 +857,13 @@ def main():
     ap.add_argument("--test-alert", action="store_true", help="ส่งข้อความทดสอบไปทุกช่องทางที่เปิดใช้")
     ap.add_argument("--port", type=int, help="เปลี่ยนพอร์ต Dashboard ชั่วคราว")
     args = ap.parse_args()
+    # คอนโซล Windows (cp874/cp1252) แสดงภาษาไทย/อีโมจิไม่ได้ -> บังคับ UTF-8
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            if stream is not None:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
 
     setup_logging(console=sys.stdout is not None and sys.stdout.isatty() or args.once)
     store = ConfigStore(CONFIG_PATH)
