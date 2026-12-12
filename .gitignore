@@ -1,0 +1,9 @@
+__pycache__/
+build/
+dist/
+Output/
+*.spec
+app/config.json
+app/logs/
+config.json
+logs/

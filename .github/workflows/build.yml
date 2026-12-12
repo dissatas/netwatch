@@ -1,0 +1,65 @@
+name: Build NetWatch (Windows)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF -like "refs/tags/v*") { $v = $env:GITHUB_REF_NAME.TrimStart("v") }
+          else { $v = "1.0.0.$env:GITHUB_RUN_NUMBER" }
+          "VERSION=$v" | Out-File $env:GITHUB_ENV -Append
+          (Get-Content app/netwatch.py -Raw) -replace 'APP_VERSION = "[^"]*"', "APP_VERSION = `"$v`"" |
+            Set-Content app/netwatch.py -Encoding utf8NoBOM
+
+      - name: Smoke test (1 cycle)
+        run: python app/netwatch.py --once
+
+      - name: Build NetWatch.exe
+        run: |
+          python -m pip install --upgrade pip pyinstaller
+          python -m PyInstaller --noconfirm --onefile --noconsole --name NetWatch --add-data "app\web;web" app\netwatch.py
+
+      - name: Build NetWatch-Setup.exe (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & $iscc "/DAppVersion=$env:VERSION" setup.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NetWatch-${{ env.VERSION }}
+          path: |
+            dist/NetWatch.exe
+            Output/NetWatch-Setup.exe
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: NetWatch ${{ env.VERSION }}
+          files: |
+            Output/NetWatch-Setup.exe
+            dist/NetWatch.exe
+          body: |
+            ## ติดตั้ง
+            ดาวน์โหลด **NetWatch-Setup.exe** แล้วรัน (ไม่ต้องมี Python ในเครื่อง)
+            หลังติดตั้งเสร็จ Dashboard จะเปิดที่ http://127.0.0.1:8080/ → แท็บ "ตั้งค่า" เพื่อใส่ช่องทางแจ้งเตือน

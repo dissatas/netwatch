@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetWatch — Internet Down Alert</title>
+<style>
+:root{--navy:#0b2f6b;--blue:#1d5fd1;--bg:#f3f6fb;--card:#fff;--line:#dfe6f1;--text:#1b2433;--muted:#6b7689;
+--ok:#16a34a;--okbg:#e8f7ee;--warn:#d97706;--warnbg:#fff4e0;--down:#dc2626;--downbg:#fdecec}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI","Leelawadee UI",Tahoma,"Noto Sans Thai",sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+header{background:var(--navy);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0;font-weight:600}
+header .sub{opacity:.75;font-size:13px}
+nav{margin-left:auto;display:flex;gap:6px}
+nav button{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;padding:7px 14px;border-radius:6px;cursor:pointer;font:inherit}
+nav button.on{background:#fff;color:var(--navy)}
+main{max-width:1240px;margin:0 auto;padding:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 12px;color:var(--navy)}
+.banner{display:flex;align-items:center;gap:18px;border-radius:12px;padding:18px 22px;margin-bottom:16px;border:1px solid}
+.banner .dot{width:22px;height:22px;border-radius:50%;flex:none}
+.banner .t{font-size:22px;font-weight:700}
+.banner .d{color:var(--text);margin-top:3px}
+.banner .meta{margin-left:auto;text-align:right;color:var(--muted);font-size:13px;line-height:1.6}
+.s-OK{background:var(--okbg);border-color:#bfe8cf}.s-OK .dot{background:var(--ok)}.s-OK .t{color:var(--ok)}
+.s-DEGRADED{background:var(--warnbg);border-color:#f6d9a8}.s-DEGRADED .dot{background:var(--warn)}.s-DEGRADED .t{color:var(--warn)}
+.s-DOWN{background:var(--downbg);border-color:#f5c2c2}.s-DOWN .dot{background:var(--down);animation:pulse 1.2s infinite}.s-DOWN .t{color:var(--down)}
+.s-WAIT{background:#eef2f8;border-color:var(--line)}.s-WAIT .dot{background:#9aa6b8}
+@keyframes pulse{50%{opacity:.35}}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi .l{color:var(--muted);font-size:12px}.kpi .v{font-size:22px;font-weight:700;margin-top:2px}
+.chain{display:flex;gap:8px;align-items:stretch}
+.step{flex:1;border:1px solid var(--line);border-radius:8px;padding:10px;text-align:center;font-size:13px;background:#fafcff;position:relative}
+.step b{display:block;margin-bottom:4px}
+.step .ic{font-size:20px}
+.step.pass{border-color:#bfe8cf;background:var(--okbg)}
+.step.fail{border-color:#f5c2c2;background:var(--downbg);font-weight:600}
+.step.warn{border-color:#f6d9a8;background:var(--warnbg);font-weight:600}
+.step.idle{opacity:.55}
+.arrow{align-self:center;color:var(--muted)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top}
+th{color:var(--muted);font-weight:600;background:#f8fafd}
+.pill{display:inline-block;white-space:nowrap;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:600}
+.p-ok{background:var(--okbg);color:var(--ok)}.p-bad{background:var(--downbg);color:var(--down)}.p-warn{background:var(--warnbg);color:var(--warn)}
+.muted{color:var(--muted)}
+canvas{width:100%;height:220px;display:block}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:6px;padding:8px 16px;cursor:pointer;font:inherit}
+.btn.sec{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.form{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 16px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.form input,.form select,.form textarea{font:inherit;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 9px;background:#fff}
+.form textarea{min-height:92px;font-family:Consolas,monospace;font-size:13px}
+.form .chk{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-size:13px}
+.chan{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.chan .hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.chan .hd b{font-size:14px}
+.chan .help{font-size:12px;color:var(--muted);margin:-4px 0 10px}
+.toast{position:fixed;right:20px;bottom:20px;background:#1b2433;color:#fff;padding:12px 16px;border-radius:8px;max-width:420px;white-space:pre-line;display:none;z-index:9}
+.hide{display:none}
+@media(max-width:900px){.grid{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr}.form{grid-template-columns:1fr}.chain{flex-wrap:wrap}.arrow{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>NetWatch — Internet Down Alert</h1><div class="sub" id="hsub">ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตอย่างต่อเนื่อง</div></div>
+  <nav><button class="on" data-tab="dash">ภาพรวม</button><button data-tab="events">ประวัติเหตุการณ์</button><button data-tab="settings">ตั้งค่า</button></nav>
+</header>
+<main>
+<section id="tab-dash">
+  <div class="banner s-WAIT" id="banner"><div class="dot"></div>
+    <div><div class="t" id="bt">กำลังตรวจสอบ…</div><div class="d" id="bd">รอผลการตรวจรอบแรก</div></div>
+    <div class="meta" id="bm"></div></div>
+
+  <div class="grid">
+    <div class="kpi"><div class="l">Latency เฉลี่ย</div><div class="v" id="k-lat">–</div></div>
+    <div class="kpi"><div class="l">Packet Loss เฉลี่ย</div><div class="v" id="k-loss">–</div></div>
+    <div class="kpi"><div class="l">Gateway</div><div class="v" id="k-gw" style="font-size:17px">–</div></div>
+    <div class="kpi"><div class="l">ผ่านการตรวจ (Ping / HTTP / DNS)</div><div class="v" id="k-sum" style="font-size:17px">–</div></div>
+  </div>
+
+  <div class="card"><h2>แนวทางการแยกปัญหา (Troubleshooting)</h2><div class="chain" id="chain"></div></div>
+
+  <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px">
+    <h2 style="margin:0">Latency ย้อนหลัง</h2>
+    <div class="row muted" style="font-size:12px"><span style="color:var(--blue)">━ Latency (ms)</span>
+      <span>▮ <span style="color:#f5a3a3">Down</span></span><span>▮ <span style="color:#f6c77a">Degraded</span></span>
+      <select id="range"><option value="120">1 ชม.</option><option value="720" selected>6 ชม.</option><option value="2880">24 ชม.</option></select>
+      <button class="btn sec" id="btnNow">ตรวจเดี๋ยวนี้</button></div></div>
+    <canvas id="chart"></canvas></div>
+
+  <div class="cols">
+    <div class="card"><h2>Ping ปลายทาง</h2><table><thead><tr><th>ปลายทาง</th><th>สถานะ</th><th>Latency</th><th>Loss</th></tr></thead><tbody id="t-ping"></tbody></table></div>
+    <div class="card"><h2>Website (HTTP/HTTPS)</h2><table><thead><tr><th>URL</th><th>สถานะ</th><th>Code</th><th>เวลา</th></tr></thead><tbody id="t-http"></tbody></table></div>
+  </div>
+  <div class="card"><h2>DNS Resolution</h2><table><thead><tr><th>DNS Server</th><th>ชื่อโดเมน</th><th>สถานะ</th><th>เวลา</th><th>หมายเหตุ</th></tr></thead><tbody id="t-dns"></tbody></table></div>
+</section>
+
+<section id="tab-events" class="hide">
+  <div class="card"><h2>ประวัติการแจ้งเตือน</h2>
+  <table><thead><tr><th>เวลา</th><th>เหตุการณ์</th><th>ปัญหา</th><th>รายละเอียด</th><th>Downtime</th></tr></thead><tbody id="t-ev"></tbody></table>
+  <p class="muted">ไฟล์เต็มอยู่ที่ logs\events.csv และ logs\netwatch.log ในโฟลเดอร์ที่ติดตั้ง</p></div>
+</section>
+
+<section id="tab-settings" class="hide">
+  <div class="card"><h2>การตรวจสอบ</h2>
+    <div class="form">
+      <label>ชื่อไซต์ (Site)<input id="c-site_name"></label>
+      <label>ตรวจทุก (วินาที)<input type="number" id="c-interval_sec" min="5"></label>
+      <label>แจ้งเตือนเมื่อล้มเหลวติดกัน (ครั้ง)<input type="number" id="c-fail_threshold" min="1"></label>
+      <label>ถือว่ากลับมาปกติเมื่อผ่านติดกัน (ครั้ง)<input type="number" id="c-recovery_threshold" min="1"></label>
+      <label>จำนวน Ping ต่อปลายทาง / รอบ<input type="number" id="c-ping_count" min="1" max="10"></label>
+      <label>Ping timeout (ms)<input type="number" id="c-ping_timeout_ms"></label>
+      <label>Gateway (auto = ตรวจหาเอง)<input id="c-gateway"></label>
+      <label>เกณฑ์ Latency สูง (ms)<input type="number" id="c-latency_warn_ms"></label>
+      <label>เกณฑ์ Packet Loss (%)<input type="number" id="c-loss_warn_pct"></label>
+      <label class="chk"><input type="checkbox" id="c-check_gateway"> ตรวจ Ping Gateway</label>
+      <label class="chk"><input type="checkbox" id="c-alert_on_degraded"> แจ้งเตือนเมื่อ DNS/Web/คุณภาพต่ำ (Degraded)</label>
+      <label class="chk"><input type="checkbox" id="c-http_verify_ssl"> ตรวจใบรับรอง SSL (ปิดถ้า Firewall ทำ SSL Inspection)</label>
+      <label>HTTP Proxy สำหรับตรวจเว็บ (ว่าง = ไม่ใช้, เช่น http://proxy:8080)<input id="c-http_proxy"></label>
+      <span></span><span></span>
+      <label>Ping Targets (บรรทัดละ 1)<textarea id="c-ping_targets"></textarea></label>
+      <label>Website HTTP/HTTPS (บรรทัดละ 1)<textarea id="c-http_targets"></textarea></label>
+      <label>DNS: ชื่อโดเมนที่ทดสอบ<textarea id="c-dns_names"></textarea></label>
+      <label>DNS Servers (system = DNS ของเครื่อง)<textarea id="c-dns_servers"></textarea></label>
+    </div></div>
+  <div class="card"><h2>ช่องทางการแจ้งเตือน</h2><div id="chans"></div></div>
+  <div class="card"><h2>Dashboard</h2><div class="form">
+      <label>Bind address (127.0.0.1 = เครื่องนี้เท่านั้น, 0.0.0.0 = ทุกเครื่องในเครือข่าย)<input id="c-dashboard.bind"></label>
+      <label>Port<input type="number" id="c-dashboard.port"></label>
+      <label>รหัสผ่าน Dashboard (ว่าง = ไม่ใช้)<input type="password" id="c-dashboard.password"></label>
+    </div><p class="muted">การเปลี่ยน Bind/Port มีผลหลังรีสตาร์ทโปรแกรม (รีสตาร์ทเครื่อง หรือรัน restart.bat)</p></div>
+  <div class="row"><button class="btn" id="btnSave">บันทึกการตั้งค่า</button><button class="btn sec" id="btnTest">ส่งข้อความทดสอบ (ทุกช่องทางที่เปิด)</button></div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m,ms=4000){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',ms)}
+async function api(p,body){const r=await fetch(p,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||r.status);return r.json()}
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  ['dash','events','settings'].forEach(t=>$('tab-'+t).classList.toggle('hide',t!==b.dataset.tab));
+  if(b.dataset.tab==='events')loadEvents(); if(b.dataset.tab==='settings')loadConfig(); if(b.dataset.tab==='dash')drawChart();
+});
+
+const STAGES=[[1,'WAN Interface','🔌','ตรวจสอบสาย/พอร์ต/อุปกรณ์'],[2,'Gateway','📡','Router / Firewall'],[3,'Ping ภายนอก','🌐','ISP / เส้นทางภายนอก'],[4,'DNS / Web','🧭','DNS / Proxy / Filter'],[5,'Internet ปกติ','✅','ใช้งานได้ตามปกติ']];
+function renderChain(l){
+  const st=l?l.stage:0, s=l?l.status:'';
+  $('chain').innerHTML=STAGES.map(([n,t,ic,d],i)=>{
+    let c='idle'; if(l){ if(n<st)c='pass'; else if(n===st)c=(s==='DOWN'?'fail':s==='DEGRADED'?'warn':'pass'); }
+    return (i?'<div class="arrow">➜</div>':'')+`<div class="step ${c}"><div class="ic">${ic}</div><b>${n}. ${t}</b>${d}</div>`}).join('');
+}
+const fmt=(v,u)=>v===null||v===undefined?'–':v+u;
+const pill=(ok,t)=>`<span class="pill ${ok?'p-ok':'p-bad'}">${t||(ok?'ปกติ':'ล้มเหลว')}</span>`;
+function dur(s){s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+' ชม. ':'')+(m?m+' นาที ':'')+(!h&&!m||x?x+' วินาที':'')}
+
+async function refresh(){
+  try{
+    const s=await api('/api/status'); const l=s.last;
+    $('hsub').textContent=`Site: ${s.site} · เครื่อง: ${s.host} · ตรวจทุก ${s.interval_sec} วินาที · v${s.version}`;
+    renderChain(l);
+    if(!l){return}
+    const b=$('banner'); b.className='banner s-'+l.status;
+    const label={OK:'ONLINE',DEGRADED:'DEGRADED',DOWN:'INTERNET DOWN'}[l.status];
+    $('bt').textContent=`${label} — ${l.title}`;
+    $('bd').textContent=l.detail+(l.partial_fail.length&&l.status==='OK'?` (ปลายทางที่ไม่ตอบ: ${l.partial_fail.join(', ')})`:'');
+    let meta=`ตรวจล่าสุด ${l.time_str.slice(11)} · รอบถัดไปใน ${s.next_check_in} วิ`;
+    if(s.bad_streak&&!s.alerted)meta+=`<br>ล้มเหลวติดกัน ${s.bad_streak}/${s.fail_threshold} ครั้ง`;
+    if(s.alerted)meta+=`<br><b style="color:var(--down)">แจ้งเตือนแล้ว</b> ตั้งแต่ ${s.incident_start.slice(11)}`;
+    meta+=`<br>ช่องทางแจ้งเตือน: ${s.channels.length?s.channels.join(', '):'<span style="color:var(--down)">ยังไม่ได้ตั้งค่า</span>'}`;
+    if(s.pending_alerts)meta+=`<br>รอส่ง ${s.pending_alerts} ข้อความ`;
+    $('bm').innerHTML=meta;
+    $('k-lat').textContent=fmt(l.avg_latency_ms,' ms'); $('k-loss').textContent=fmt(l.avg_loss_pct,'%');
+    const g=l.gateway_result; $('k-gw').innerHTML=l.gateway?`${esc(l.gateway)} ${g?pill(g.ok,g.ok?fmt(g.avg_ms,' ms'):'ไม่ตอบ'):''}`:'<span style="color:var(--down)">ไม่พบ</span>';
+    $('k-sum').textContent=`${l.summary.ping} / ${l.summary.http} / ${l.summary.dns}`;
+    $('t-ping').innerHTML=l.pings.map(p=>`<tr><td>${esc(p.target)}${p.method==='tcp'?' <span class="muted">(tcp)</span>':''}</td><td>${pill(p.ok)}</td><td>${fmt(p.avg_ms,' ms')}</td><td>${p.loss}%</td></tr>`).join('')||'<tr><td colspan=4 class=muted>ไม่มี</td></tr>';
+    $('t-http').innerHTML=l.https.map(h=>`<tr><td>${esc(h.target)}</td><td>${pill(h.ok)}</td><td>${h.code??'–'}</td><td>${h.ok?fmt(h.ms,' ms'):'<span class=muted>'+esc(h.error)+'</span>'}</td></tr>`).join('')||'<tr><td colspan=4 class=muted>ไม่มี</td></tr>';
+    $('t-dns').innerHTML=l.dns.map(d=>`<tr><td>${esc(d.server)}</td><td>${esc(d.name)}</td><td>${pill(d.ok)}</td><td>${fmt(d.ms,' ms')}</td><td class=muted>${esc(d.error)}</td></tr>`).join('')||'<tr><td colspan=5 class=muted>ไม่มี</td></tr>';
+    document.title=(l.status==='DOWN'?'🔴 ':l.status==='DEGRADED'?'🟠 ':'🟢 ')+'NetWatch — '+s.site;
+  }catch(e){ $('banner').className='banner s-WAIT'; $('bt').textContent='เชื่อมต่อโปรแกรม NetWatch ไม่ได้'; $('bd').textContent='ตรวจสอบว่าโปรแกรมยังทำงานอยู่ (Task Scheduler: NetWatch)'; }
+}
+
+let hist=[];
+async function loadHistory(){try{hist=await api('/api/history?n='+$('range').value);drawChart()}catch(e){}}
+function drawChart(){
+  const c=$('chart'); if(!c.offsetWidth)return; const dpr=devicePixelRatio||1, W=c.offsetWidth, H=c.offsetHeight;
+  c.width=W*dpr;c.height=H*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,W,H);
+  const L=44,R=10,T=10,B=24,pw=W-L-R,ph=H-T-B; x.font='11px Segoe UI, Tahoma, sans-serif';
+  if(hist.length<2){x.fillStyle='#6b7689';x.fillText('กำลังเก็บข้อมูล…',L+10,T+20);return}
+  const t0=hist[0].t,t1=hist[hist.length-1].t,span=Math.max(1,t1-t0);
+  const max=Math.max(50,...hist.map(h=>h.lat||0))*1.15;
+  const X=t=>L+(t-t0)/span*pw, Y=v=>T+ph-v/max*ph;
+  hist.forEach((h,i)=>{if(h.s==='OK')return;const n=hist[i+1];const x1=X(h.t),x2=n?X(n.t):x1+3;
+    x.fillStyle=h.s==='DOWN'?'rgba(220,38,38,.22)':'rgba(217,119,6,.22)';x.fillRect(x1,T,Math.max(2,x2-x1),ph)});
+  x.strokeStyle='#e5ebf3';x.fillStyle='#6b7689';x.lineWidth=1;
+  for(let i=0;i<=4;i++){const v=max/4*i,y=Y(v);x.beginPath();x.moveTo(L,y);x.lineTo(W-R,y);x.stroke();x.fillText(Math.round(v)+' ms',2,y+4)}
+  for(let i=0;i<=5;i++){const t=t0+span/5*i,d=new Date(t*1000);x.fillText(d.toTimeString().slice(0,5),Math.min(X(t)-14,W-40),H-6)}
+  x.strokeStyle='#1d5fd1';x.lineWidth=1.6;x.beginPath();let pen=false;
+  hist.forEach(h=>{if(h.lat==null){pen=false;return}const px=X(h.t),py=Y(h.lat);pen?x.lineTo(px,py):x.moveTo(px,py);pen=true});x.stroke();
+}
+$('range').onchange=loadHistory; addEventListener('resize',drawChart);
+$('btnNow').onclick=async()=>{await api('/api/check-now',{});toast('สั่งตรวจแล้ว กำลังตรวจสอบ…',2500);setTimeout(()=>{refresh();loadHistory()},4000)};
+
+async function loadEvents(){
+  const ev=await api('/api/events');
+  const cls={ALERT:'p-bad',WARNING:'p-warn',RECOVERY:'p-ok'};
+  $('t-ev').innerHTML=ev.map(e=>`<tr><td>${esc(e.time)}</td><td><span class="pill ${cls[e.event]||''}">${esc(e.event)}</span></td><td>${esc(e.title)}</td><td>${esc(e.detail)}</td><td>${e.downtime_sec?dur(+e.downtime_sec):''}</td></tr>`).join('')||'<tr><td colspan=5 class=muted>ยังไม่มีเหตุการณ์</td></tr>';
+}
+
+const CHANNELS={
+  telegram:{name:'Telegram',help:'สร้างบอทกับ @BotFather เพื่อรับ Bot Token แล้วเพิ่มบอทเข้ากลุ่ม · หา Chat ID ได้จาก https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates',f:[['bot_token','Bot Token','password'],['chat_id','Chat ID']]},
+  email:{name:'Email (SMTP)',help:'Office 365: smtp.office365.com port 587 STARTTLS · Gmail: smtp.gmail.com 587 ใช้ App Password · ผู้รับหลายคนคั่นด้วย ,',f:[['smtp_host','SMTP Host'],['smtp_port','Port','number'],['security','ความปลอดภัย','sel:starttls,ssl,none'],['username','Username'],['password','Password','password'],['from','From'],['to','To (ผู้รับ)']]},
+  line:{name:'LINE (Messaging API)',help:'LINE Notify ปิดบริการแล้ว (มี.ค. 2025) — ใช้ LINE Official Account + Messaging API: ใส่ Channel access token และ userId/groupId ของผู้รับ',f:[['channel_access_token','Channel Access Token','password'],['to','To (userId / groupId)']]},
+  teams:{name:'Microsoft Teams',help:'ใน Teams ช่องที่ต้องการ → Workflows → "Post to a channel when a webhook request is received" แล้วคัดลอก URL มาวาง',f:[['webhook_url','Webhook URL','password']]},
+  slack:{name:'Slack',help:'สร้าง Incoming Webhook ใน Slack App แล้ววาง URL',f:[['webhook_url','Webhook URL','password']]},
+  webhook:{name:'Webhook (ทั่วไป / SMS Gateway)',help:'ส่ง JSON POST (event, site, status, title, detail, time, text) ไปยัง URL — ใช้ต่อกับ SMS Gateway, n8n, ระบบ ITSM ได้',f:[['url','URL'],['auth_header','Header (เช่น Authorization: Bearer xxx)','password']]},
+};
+let cfg=null;
+function chanUI(){
+  $('chans').innerHTML=Object.entries(CHANNELS).map(([k,c])=>`<div class="chan"><div class="hd"><input type="checkbox" id="ch-${k}-enabled"><b>${c.name}</b>
+   <button class="btn sec" style="margin-left:auto;padding:4px 10px" onclick="testOne('${k}')">ทดสอบ</button></div><div class="help">${c.help}</div><div class="form">`+
+   c.f.map(([f,l,t])=>t&&t.startsWith('sel:')?`<label>${l}<select id="ch-${k}-${f}">${t.slice(4).split(',').map(o=>`<option>${o}</option>`).join('')}</select></label>`
+     :`<label>${l}<input id="ch-${k}-${f}" type="${t||'text'}" autocomplete="off"></label>`).join('')+'</div></div>').join('');
+}
+const LISTS=['ping_targets','http_targets','dns_names','dns_servers'];
+async function loadConfig(){
+  cfg=await api('/api/config'); if(!$('chans').innerHTML)chanUI();
+  document.querySelectorAll('[id^="c-"]').forEach(el=>{const path=el.id.slice(2).split('.');let v=cfg;path.forEach(p=>v=v?.[p]);
+    if(el.type==='checkbox')el.checked=!!v; else el.value=LISTS.includes(path[0])?(v||[]).join('\n'):(v??'')});
+  for(const k in CHANNELS){const c=cfg.channels[k]||{};$(`ch-${k}-enabled`).checked=!!c.enabled;CHANNELS[k].f.forEach(([f])=>$(`ch-${k}-${f}`).value=c[f]??'')}
+}
+function collect(){
+  const o=JSON.parse(JSON.stringify(cfg));
+  document.querySelectorAll('[id^="c-"]').forEach(el=>{const path=el.id.slice(2).split('.');let t=o;path.slice(0,-1).forEach(p=>t=t[p]);const k=path[path.length-1];
+    t[k]=el.type==='checkbox'?el.checked:el.type==='number'?Number(el.value):LISTS.includes(k)?el.value.split('\n').map(s=>s.trim()).filter(Boolean):el.value.trim()});
+  for(const k in CHANNELS){const c=o.channels[k];c.enabled=$(`ch-${k}-enabled`).checked;CHANNELS[k].f.forEach(([f,,t])=>{const v=$(`ch-${k}-${f}`).value.trim();c[f]=t==='number'?Number(v):v})}
+  return o;
+}
+async function save(){try{const r=await api('/api/config',collect());cfg=r.config;toast('บันทึกแล้ว ✔');return true}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message);return false}}
+$('btnSave').onclick=save;
+async function runTest(ch){if(!await save())return;toast('กำลังส่งข้อความทดสอบ…',20000);
+  try{const r=await api('/api/test-alert',ch?{channel:ch}:{});toast(r.note||Object.entries(r.results).map(([k,v])=>`${CHANNELS[k].name}: ${v}`).join('\n'),9000)}catch(e){toast('ผิดพลาด: '+e.message)}}
+$('btnTest').onclick=()=>runTest(); window.testOne=k=>runTest(k);
+
+renderChain(null); refresh(); loadHistory();
+setInterval(refresh,5000); setInterval(loadHistory,30000);
+</script>
+</body>
+</html>
